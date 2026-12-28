@@ -1,6 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculate, ontario2026CombinedBrackets } = require('./planner.js');
+const {
+  calculate,
+  ontario2026CombinedBrackets,
+  migrateSavedInputs
+} = require('./planner.js');
 
 const brackets = [{ threshold: 0, rate: 10 }, { threshold: 50000, rate: 30 }];
 const example = { savings: 100000, age: 64, deathAge: 65, income: 25000, brackets };
@@ -96,6 +100,37 @@ test('provides progressive 2026 federal plus Ontario combined brackets', () => {
   assert.ok(brackets.every((bracket, i) =>
     i === 0 || bracket.rate >= brackets[i - 1].rate));
   assert.ok(brackets.some(bracket => bracket.threshold >= 258482));
+  const firstSurtax = brackets.find(bracket =>
+    bracket.threshold > 82000 && bracket.threshold < 84000);
+  const secondSurtax = brackets.find(bracket =>
+    bracket.threshold > 98000 && bracket.threshold < 100000);
+  near(firstSurtax.rate, 31.48);
+  near(secondSurtax.rate, 34.774);
+});
+
+test('migrates legacy federal brackets but preserves custom brackets', () => {
+  const defaults = {
+    ...example,
+    brackets: ontario2026CombinedBrackets()
+  };
+  const legacy = {
+    ...example,
+    brackets: [
+      { threshold: 0, rate: 15 },
+      { threshold: 55867, rate: 20.5 },
+      { threshold: 111733, rate: 26 },
+      { threshold: 173205, rate: 29 },
+      { threshold: 246752, rate: 33 }
+    ]
+  };
+  const migrated = migrateSavedInputs(legacy, defaults);
+  assert.deepEqual(migrated.brackets, defaults.brackets);
+
+  const custom = {
+    ...example,
+    brackets: [{ threshold: 0, rate: 12 }, { threshold: 50000, rate: 25 }]
+  };
+  assert.deepEqual(migrateSavedInputs(custom, defaults).brackets, custom.brackets);
 });
 
 test('rejects invalid ages, amounts and non-progressive brackets', () => {

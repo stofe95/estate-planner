@@ -234,7 +234,11 @@
 
   document.getElementById('add-bracket').addEventListener('click', () => addBracket());
   document.getElementById('reset').addEventListener('click', () => {
-    try { localStorage.removeItem(storageKey); } catch (_) { /* Storage may be unavailable. */ }
+    try {
+      localStorage.removeItem(storageKey);
+      localStorage.removeItem(legacyStorageKey);
+      localStorage.setItem(storageKey, JSON.stringify(defaults));
+    } catch (_) { /* Storage may be unavailable. */ }
     populate(defaults);
     calculate(false);
   });
@@ -246,23 +250,7 @@
     const saved = JSON.parse(savedJson);
     if (saved) {
       RRSPPlanner.calculate(saved);
-      const legacyFederalBrackets = [
-        { threshold: 0, rate: 15 },
-        { threshold: 55867, rate: 20.5 },
-        { threshold: 111733, rate: 26 },
-        { threshold: 173205, rate: 29 },
-        { threshold: 246752, rate: 33 }
-      ];
-      const isLegacyPreset = Array.isArray(saved.brackets) &&
-        saved.brackets.length === legacyFederalBrackets.length &&
-        saved.brackets.every((bracket, i) =>
-          bracket.threshold === legacyFederalBrackets[i].threshold &&
-          bracket.rate === legacyFederalBrackets[i].rate);
-      initial = {
-        ...defaults,
-        ...saved,
-        brackets: isLegacyPreset ? defaults.brackets : saved.brackets
-      };
+      initial = RRSPPlanner.migrateSavedInputs(saved, defaults);
     }
   } catch (_) { /* Ignore unavailable or invalid saved data. */ }
   populate(initial);

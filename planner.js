@@ -56,6 +56,7 @@
       ...ontario.map(bracket => bracket.threshold)
     ]);
 
+    const surtaxThresholdIncomes = [];
     for (const basicTaxThreshold of [5315, 6802]) {
       let low = 0;
       let high = 220000;
@@ -72,7 +73,9 @@
         if (tax < basicTaxThreshold) low = midpoint;
         else high = midpoint;
       }
-      thresholds.add((low + high) / 2);
+      const threshold = (low + high) / 2;
+      thresholds.add(threshold);
+      surtaxThresholdIncomes.push(threshold);
     }
 
     return Array.from(thresholds).sort((a, b) => a - b).map(threshold => {
@@ -82,16 +85,8 @@
         }
         return 0;
       }
-      let ontarioBasicTax = 0;
-      let previous = 0;
-      ontario.forEach((bracket, i) => {
-        const upper = i + 1 < ontario.length ? ontario[i + 1].threshold : Infinity;
-        ontarioBasicTax += Math.max(0, Math.min(threshold, upper) - Math.max(previous, bracket.threshold)) *
-          bracket.rate / 100;
-        previous = bracket.threshold;
-      });
-      const ontarioSurtax = ontarioBasicTax > 6802 ? 0.56 :
-        ontarioBasicTax > 5315 ? 0.20 : 0;
+      const ontarioSurtax = threshold >= surtaxThresholdIncomes[1] ? 0.56 :
+        threshold >= surtaxThresholdIncomes[0] ? 0.20 : 0;
       const ontarioRate = marginalRate(ontario) * (1 + ontarioSurtax);
       return {
         threshold,
@@ -147,5 +142,26 @@
     };
   }
 
-  return { calculate, distribute, ontario2026CombinedBrackets };
+  function migrateSavedInputs(saved, defaults) {
+    if (!saved) return defaults;
+    const legacyFederalBrackets = [
+      { threshold: 0, rate: 15 },
+      { threshold: 55867, rate: 20.5 },
+      { threshold: 111733, rate: 26 },
+      { threshold: 173205, rate: 29 },
+      { threshold: 246752, rate: 33 }
+    ];
+    const isLegacyPreset = Array.isArray(saved.brackets) &&
+      saved.brackets.length === legacyFederalBrackets.length &&
+      saved.brackets.every((bracket, i) =>
+        bracket.threshold === legacyFederalBrackets[i].threshold &&
+        bracket.rate === legacyFederalBrackets[i].rate);
+    return {
+      ...defaults,
+      ...saved,
+      brackets: isLegacyPreset ? defaults.brackets : saved.brackets
+    };
+  }
+
+  return { calculate, distribute, ontario2026CombinedBrackets, migrateSavedInputs };
 });
