@@ -1,0 +1,9 @@
+{
+  "name": "estate-planner",
+  "version": "1.0.0",
+  "description": "Local RRSP withdrawal and tax-bracket planner",
+  "scripts": {
+    "test": "node --test"
+  },
+  "type": "commonjs"
+}
