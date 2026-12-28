@@ -3,13 +3,10 @@
 
   const defaults = {
     savings: 500000, age: 60, deathAge: 85, income: 30000, annualReturn: 0,
-    brackets: [
-      { threshold: 0, rate: 15 }, { threshold: 55867, rate: 20.5 },
-      { threshold: 111733, rate: 26 }, { threshold: 173205, rate: 29 },
-      { threshold: 246752, rate: 33 }
-    ]
+    brackets: RRSPPlanner.ontario2026CombinedBrackets()
   };
-  const storageKey = 'rrsp-planner-v1';
+  const storageKey = 'rrsp-planner-v2';
+  const legacyStorageKey = 'rrsp-planner-v1';
   const form = document.getElementById('planner-form');
   const bracketsElement = document.getElementById('brackets');
   const error = document.getElementById('error');
@@ -237,7 +234,11 @@
 
   document.getElementById('add-bracket').addEventListener('click', () => addBracket());
   document.getElementById('reset').addEventListener('click', () => {
-    try { localStorage.removeItem(storageKey); } catch (_) { /* Storage may be unavailable. */ }
+    try {
+      localStorage.removeItem(storageKey);
+      localStorage.removeItem(legacyStorageKey);
+      localStorage.setItem(storageKey, JSON.stringify(defaults));
+    } catch (_) { /* Storage may be unavailable. */ }
     populate(defaults);
     calculate(false);
   });
@@ -245,10 +246,11 @@
 
   let initial = defaults;
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
+    const savedJson = localStorage.getItem(storageKey) || localStorage.getItem(legacyStorageKey);
+    const saved = JSON.parse(savedJson);
     if (saved) {
       RRSPPlanner.calculate(saved);
-      initial = { ...defaults, ...saved };
+      initial = RRSPPlanner.migrateSavedInputs(saved, defaults);
     }
   } catch (_) { /* Ignore unavailable or invalid saved data. */ }
   populate(initial);

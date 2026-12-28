@@ -36,6 +36,65 @@
     });
   }
 
+  function ontario2026CombinedBrackets() {
+    const federal = [
+      { threshold: 0, rate: 14 },
+      { threshold: 58523, rate: 20.5 },
+      { threshold: 117045, rate: 26 },
+      { threshold: 181440, rate: 29 },
+      { threshold: 258482, rate: 33 }
+    ];
+    const ontario = [
+      { threshold: 0, rate: 5.05 },
+      { threshold: 54969, rate: 9.15 },
+      { threshold: 109941, rate: 11.16 },
+      { threshold: 150000, rate: 12.16 },
+      { threshold: 220000, rate: 13.16 }
+    ];
+    const thresholds = new Set([
+      ...federal.map(bracket => bracket.threshold),
+      ...ontario.map(bracket => bracket.threshold)
+    ]);
+
+    const surtaxThresholdIncomes = [];
+    for (const basicTaxThreshold of [5315, 6802]) {
+      let low = 0;
+      let high = 220000;
+      while (high - low > 0.01) {
+        const midpoint = (low + high) / 2;
+        let tax = 0;
+        let previous = 0;
+        ontario.forEach((bracket, i) => {
+          const upper = i + 1 < ontario.length ? ontario[i + 1].threshold : Infinity;
+          tax += Math.max(0, Math.min(midpoint, upper) - Math.max(previous, bracket.threshold)) *
+            bracket.rate / 100;
+          previous = bracket.threshold;
+        });
+        if (tax < basicTaxThreshold) low = midpoint;
+        else high = midpoint;
+      }
+      const threshold = (low + high) / 2;
+      thresholds.add(threshold);
+      surtaxThresholdIncomes.push(threshold);
+    }
+
+    return Array.from(thresholds).sort((a, b) => a - b).map(threshold => {
+      function marginalRate(table) {
+        for (let i = table.length - 1; i >= 0; i--) {
+          if (threshold >= table[i].threshold) return table[i].rate;
+        }
+        return 0;
+      }
+      const ontarioSurtax = threshold >= surtaxThresholdIncomes[1] ? 0.56 :
+        threshold >= surtaxThresholdIncomes[0] ? 0.20 : 0;
+      const ontarioRate = marginalRate(ontario) * (1 + ontarioSurtax);
+      return {
+        threshold,
+        rate: Number((marginalRate(federal) + ontarioRate).toFixed(4))
+      };
+    });
+  }
+
   function calculate(input) {
     validate(input);
     const years = input.deathAge - input.age + 1;
@@ -83,5 +142,26 @@
     };
   }
 
-  return { calculate, distribute };
+  function migrateSavedInputs(saved, defaults) {
+    if (!saved) return defaults;
+    const legacyFederalBrackets = [
+      { threshold: 0, rate: 15 },
+      { threshold: 55867, rate: 20.5 },
+      { threshold: 111733, rate: 26 },
+      { threshold: 173205, rate: 29 },
+      { threshold: 246752, rate: 33 }
+    ];
+    const isLegacyPreset = Array.isArray(saved.brackets) &&
+      saved.brackets.length === legacyFederalBrackets.length &&
+      saved.brackets.every((bracket, i) =>
+        bracket.threshold === legacyFederalBrackets[i].threshold &&
+        bracket.rate === legacyFederalBrackets[i].rate);
+    return {
+      ...defaults,
+      ...saved,
+      brackets: isLegacyPreset ? defaults.brackets : saved.brackets
+    };
+  }
+
+  return { calculate, distribute, ontario2026CombinedBrackets, migrateSavedInputs };
 });
