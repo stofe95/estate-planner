@@ -5,7 +5,8 @@
     savings: 500000, age: 60, deathAge: 85, income: 30000, annualReturn: 0,
     brackets: RRSPPlanner.ontario2026CombinedBrackets()
   };
-  const storageKey = 'rrsp-planner-v1';
+  const storageKey = 'rrsp-planner-v2';
+  const legacyStorageKey = 'rrsp-planner-v1';
   const form = document.getElementById('planner-form');
   const bracketsElement = document.getElementById('brackets');
   const error = document.getElementById('error');
@@ -241,10 +242,27 @@
 
   let initial = defaults;
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
+    const savedJson = localStorage.getItem(storageKey) || localStorage.getItem(legacyStorageKey);
+    const saved = JSON.parse(savedJson);
     if (saved) {
       RRSPPlanner.calculate(saved);
-      initial = { ...defaults, ...saved };
+      const legacyFederalBrackets = [
+        { threshold: 0, rate: 15 },
+        { threshold: 55867, rate: 20.5 },
+        { threshold: 111733, rate: 26 },
+        { threshold: 173205, rate: 29 },
+        { threshold: 246752, rate: 33 }
+      ];
+      const isLegacyPreset = Array.isArray(saved.brackets) &&
+        saved.brackets.length === legacyFederalBrackets.length &&
+        saved.brackets.every((bracket, i) =>
+          bracket.threshold === legacyFederalBrackets[i].threshold &&
+          bracket.rate === legacyFederalBrackets[i].rate);
+      initial = {
+        ...defaults,
+        ...saved,
+        brackets: isLegacyPreset ? defaults.brackets : saved.brackets
+      };
     }
   } catch (_) { /* Ignore unavailable or invalid saved data. */ }
   populate(initial);
