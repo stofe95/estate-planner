@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculate } = require('./planner.js');
+const { calculate, ontario2026CombinedBrackets } = require('./planner.js');
 
 const brackets = [{ threshold: 0, rate: 10 }, { threshold: 50000, rate: 30 }];
 const example = { savings: 100000, age: 64, deathAge: 65, income: 25000, brackets };
@@ -85,6 +85,17 @@ test('accounts for other income already above a bracket', () => {
   const result = calculate({ ...example, income: 75000 });
   assert.deepEqual(result.annualDistribution.map(b => b.amount), [0, 50000]);
   assert.equal(result.plannedTax, 30000);
+});
+
+test('provides progressive 2026 federal plus Ontario combined brackets', () => {
+  const brackets = ontario2026CombinedBrackets();
+  assert.equal(brackets[0].threshold, 0);
+  assert.ok(brackets.length > 5);
+  assert.ok(brackets.every((bracket, i) =>
+    i === 0 || bracket.threshold > brackets[i - 1].threshold));
+  assert.ok(brackets.every((bracket, i) =>
+    i === 0 || bracket.rate >= brackets[i - 1].rate));
+  assert.ok(brackets.some(bracket => bracket.threshold >= 258482));
 });
 
 test('rejects invalid ages, amounts and non-progressive brackets', () => {

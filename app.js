@@ -3,11 +3,7 @@
 
   const defaults = {
     savings: 500000, age: 60, deathAge: 85, income: 30000, annualReturn: 0,
-    brackets: [
-      { threshold: 0, rate: 15 }, { threshold: 55867, rate: 20.5 },
-      { threshold: 111733, rate: 26 }, { threshold: 173205, rate: 29 },
-      { threshold: 246752, rate: 33 }
-    ]
+    brackets: RRSPPlanner.ontario2026CombinedBrackets()
   };
   const storageKey = 'rrsp-planner-v1';
   const form = document.getElementById('planner-form');
