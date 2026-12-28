@@ -30,6 +30,9 @@
           <label for="income">Other taxable income per year ($)</label>
           <input id="income" type="number" min="0" max="1000000000000" step="any" value="30000" required>
           <p class="hint">Assumed constant, including in the year of death.</p>
+          <label for="annual-return">Annual investment return (%)</label>
+          <input id="annual-return" type="number" min="-100" max="100" step="any" value="0" required>
+          <p class="hint">A constant return, applied before each year-end withdrawal. Negative values represent losses.</p>
           <div class="section-heading">
             <h3>Marginal tax brackets</h3>
             <button type="button" class="text-button" id="add-bracket">+ Add bracket</button>
@@ -47,12 +50,25 @@
       <div class="results" id="results" aria-live="polite">
         <section class="card summary" aria-labelledby="results-title">
           <p class="eyebrow">Your comparison</p>
-          <h2 id="results-title">A little planning goes a long way.</h2>
+          <h2 id="results-title">Compare your withdrawal strategies</h2>
           <div class="metrics">
-            <div><span>Annual withdrawal</span><strong id="annual-withdrawal"></strong><small id="years"></small></div>
-            <div><span>Estimated tax saved</span><strong id="tax-saved"></strong><small>vs. withdrawing everything at death</small></div>
+            <div><span>Planned annual withdrawal</span><strong id="annual-withdrawal"></strong><small id="years"></small></div>
           </div>
-          <div class="comparison"><span>Tax with planned withdrawals <strong id="planned-tax"></strong></span><span>Tax if withdrawn at death <strong id="death-tax"></strong></span></div>
+          <div class="table-wrap">
+            <table class="comparison">
+              <thead><tr><th scope="col">Strategy</th><th scope="col">Withdrawals</th><th scope="col">Estimated tax</th><th scope="col">After-tax proceeds</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Spread over time</th><td id="planned-withdrawals"></td><td id="planned-tax"></td><td id="planned-proceeds"></td></tr>
+                <tr><th scope="row">All at death</th><td id="death-withdrawal"></td><td id="death-tax"></td><td id="death-proceeds"></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="hint">Withdrawals can differ because money remains invested for different lengths of time. Proceeds exclude any return earned after withdrawal.</p>
+        </section>
+        <section class="card" aria-labelledby="balance-title">
+          <h2 id="balance-title">RRSP balance over time</h2>
+          <p class="hint">Balances are after each year-end withdrawal. Withdrawn funds are not included.</p>
+          <div id="balance-chart"></div>
         </section>
         <section class="card" aria-labelledby="rates-title">
           <h2 id="rates-title">Marginal tax rates</h2>
@@ -61,13 +77,13 @@
         </section>
         <section class="card" aria-labelledby="distribution-title">
           <h2 id="distribution-title">Where your savings are taxed</h2>
-          <p class="hint">Distribution of RRSP withdrawals across brackets, after other income. Each bar represents the full RRSP.</p>
+          <p class="hint">Distribution of total RRSP withdrawals across brackets, after other income. Each bar represents that strategy's withdrawals.</p>
           <div id="distribution-chart"></div>
         </section>
         <section class="card assumptions">
           <h2>Before you decide</h2>
-          <p>This is an illustration, not financial or tax advice. It assumes equal withdrawals every year from your current age through your expected age at death, inclusive, with any final withdrawal included in income at death.</p>
-          <p>It excludes investment growth, inflation, provincial and territorial taxes, credits, benefit clawbacks, RRIF minimums, withholding, and changes in income or tax rules. The default brackets are historical, not current; replace them with appropriate combined marginal rates. Consult a qualified Canadian tax professional.</p>
+          <p>This is an illustration, not financial or tax advice. It assumes a constant annual return before year-end withdrawals from your current age through your expected age at death, inclusive. Planned withdrawals are equal and exhaust the RRSP; they are not necessarily tax-optimal. The final withdrawal is included in income at death.</p>
+          <p>It excludes variable returns, returns on withdrawn funds, inflation, provincial and territorial taxes, credits, benefit clawbacks, RRIF minimums, withholding, and changes in income or tax rules. The default brackets are historical, not current; replace them with appropriate combined marginal rates. Consult a qualified Canadian tax professional.</p>
         </section>
       </div>
     </div>
